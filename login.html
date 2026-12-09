@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login — College of Management System</title>
+<style>
+:root{
+  --bg:#e6f2ff;--card:#ffffff;--text:#1c1f24;--muted:#5c6878;--line:#c5ddf7;
+  --accent:#2563eb;--accent-soft:#dbeafe;--danger:#dc2626;--ok:#15803d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px}
+main{max-width:540px;margin:0 auto;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 4px 14px rgba(37,99,235,.06)}
+h1{font-size:21px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;color:var(--muted)}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+label{font-size:12px;font-weight:600;color:var(--muted)}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
+button.primary{width:100%;padding:10px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.sm{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:12px}
+button.danger{color:var(--danger);border-color:#fecaca}
+.msg{font-size:13px;margin-top:10px;min-height:1.2em}
+.msg.err{color:var(--danger)}
+.msg.ok{color:var(--ok)}
+.user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.user-row:last-child{border-bottom:none}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.badge.pending{background:#fef3c7;color:#b45309}
+.nav-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.nav-links a{text-decoration:none;padding:8px 14px;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="loggedCard" style="display:none">
+    <h1 id="welcomeText">Logged in</h1>
+    <p class="sub" id="roleText"></p>
+    <div class="nav-links">
+      <a id="enterAppLink" href="roomsearch_1.html">Enter 管院空間查詢模組 →</a>
+    </div>
+    <div style="margin-top:14px">
+      <button type="button" class="sm danger" id="logoutBtn">Log out (登出)</button>
+    </div>
+  </section>
+
+  <section class="card" id="authCard">
+    <h1>College of Management Portal <span style="font-size:14px;font-weight:400;color:var(--muted)">共用登入與帳號系統</span></h1>
+    <p class="sub">Sign in first to access the system modules.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab active" id="tabLogin">登入 (Log in)</button>
+      <button type="button" class="tab" id="tabReg">註冊 (Register)</button>
+    </div>
+
+    <form id="loginForm">
+      <div class="field"><label for="lUser">Username</label><input id="lUser" required autocomplete="username"></div>
+      <div class="field"><label for="lPass">Password</label><input id="lPass" type="password" required autocomplete="current-password"></div>
+      <button type="submit" class="primary">Log in &amp; Continue</button>
+      <div class="msg err" id="lMsg"></div>
+      <p class="sub" style="margin:10px 0 0">Demo admin: <strong>admin</strong> / <strong>admin123</strong></p>
+    </form>
+
+    <form id="regForm" style="display:none">
+      <div class="field"><label for="rName">Display Name (姓名)</label><input id="rName" required placeholder="e.g. Budi"></div>
+      <div class="field"><label for="rUser">Username (帳號)</label><input id="rUser" required></div>
+      <div class="field"><label for="rPass">Password (密碼)</label><input id="rPass" type="password" required></div>
+      <div class="field"><label for="rRole">Role (身分)</label>
+        <select id="rRole">
+          <option value="student">Student / User (一般使用者)</option>
+          <option value="admin">Admin (管理員)</option>
+        </select>
+      </div>
+      <button type="submit" class="primary">Submit Registration (送出註冊)</button>
+      <div class="msg" id="rMsg"></div>
+    </form>
+  </section>
+
+  <section class="card" id="approvalCard" style="display:none">
+    <h2>Account Approval (帳號審核管理)</h2>
+    <p class="sub">Approve newly registered accounts before they can log in.</p>
+    <div id="userList"></div>
+  </section>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const targetModule = params.get("redirect") || "roomsearch_1.html";
+
+function refreshUI() {
+  const cur = getCurrentUser();
+  if (cur) {
+    document.getElementById("loggedCard").style.display = "block";
+    document.getElementById("authCard").style.display = "none";
+    document.getElementById("welcomeText").textContent = `Hi, ${cur.name} (${cur.username})`;
+    document.getElementById("roleText").textContent = `Role: ${cur.role.toUpperCase()} · Approved`;
+    document.getElementById("enterAppLink").href = targetModule;
+    if (cur.role === "admin") {
+      document.getElementById("approvalCard").style.display = "block";
+      renderUserList();
+    } else {
+      document.getElementById("approvalCard").style.display = "none";
+    }
+  } else {
+    document.getElementById("loggedCard").style.display = "none";
+    document.getElementById("authCard").style.display = "block";
+    document.getElementById("approvalCard").style.display = "none";
+  }
+}
+
+function renderUserList() {
+  document.getElementById("userList").innerHTML = getUsers().map(u => `
+    <div class="user-row">
+      <div>
+        <strong>${u.name}</strong> (${u.username})
+        <span class="badge">${u.role}</span>
+        ${u.approved ? '<span class="badge">Approved</span>' : '<span class="badge pending">Pending 審核中</span>'}
+      </div>
+      <div style="display:flex;gap:6px">
+        ${!u.approved ? `<button type="button" class="sm" onclick="handleApprove('${u.username}')">Approve</button>` : ""}
+        ${u.username !== "admin" ? `<button type="button" class="sm danger" onclick="handleDelete('${u.username}')">Delete</button>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+window.handleApprove = (username) => { approveUser(username, true); renderUserList(); };
+window.handleDelete = (username) => { if (confirm(`Delete account ${username}?`)) { deleteUserAccount(username); renderUserList(); } };
+
+document.getElementById("tabLogin").onclick = () => {
+  document.getElementById("tabLogin").classList.add("active");
+  document.getElementById("tabReg").classList.remove("active");
+  document.getElementById("loginForm").style.display = "block";
+  document.getElementById("regForm").style.display = "none";
+};
+document.getElementById("tabReg").onclick = () => {
+  document.getElementById("tabReg").classList.add("active");
+  document.getElementById("tabLogin").classList.remove("active");
+  document.getElementById("regForm").style.display = "block";
+  document.getElementById("loginForm").style.display = "none";
+};
+
+document.getElementById("loginForm").onsubmit = e => {
+  e.preventDefault();
+  const res = loginUser(document.getElementById("lUser").value, document.getElementById("lPass").value);
+  if (!res.ok) {
+    document.getElementById("lMsg").textContent = res.msg;
+    return;
+  }
+  location.replace(targetModule);
+};
+
+document.getElementById("regForm").onsubmit = e => {
+  e.preventDefault();
+  const res = registerUser({
+    name: document.getElementById("rName").value,
+    username: document.getElementById("rUser").value,
+    password: document.getElementById("rPass").value,
+    role: document.getElementById("rRole").value
+  });
+  const el = document.getElementById("rMsg");
+  el.className = "msg " + (res.ok ? "ok" : "err");
+  el.textContent = res.msg;
+  if (res.ok) { e.target.reset(); renderUserList(); }
+};
+
+document.getElementById("logoutBtn").onclick = () => logoutUser("");
+
+refreshUI();
+</script>
+</body>
+</html>

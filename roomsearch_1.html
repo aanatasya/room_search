@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Room Search — College of Management (管院空間查詢模組)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css">
+<style>
+:root{
+  --bg:#e6f2ff;--card:#ffffff;--text:#1c1f24;--muted:#5c6878;--line:#c5ddf7;
+  --accent:#2563eb;--accent-soft:#dbeafe;--chip:#eef5ff;--danger:#dc2626;--danger-soft:#fee2e2;
+  --room-block:#b8c7e8;--room-stroke:#6d82b5;--corridor:#f5edd6;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+    --accent:#6ea8ff;--accent-soft:#1e3a5f;--chip:#223854;--danger:#f87171;--danger-soft:#451a1a;
+    --room-block:#314873;--room-stroke:#5775ad;--corridor:#2a3548;color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+  --accent:#6ea8ff;--accent-soft:#1e3a5f;--chip:#223854;--danger:#f87171;--danger-soft:#451a1a;
+  --room-block:#314873;--room-stroke:#5775ad;--corridor:#2a3548;color-scheme:dark
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 18px 52px}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-0.01em}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.user-pill{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));box-shadow:0 4px 14px rgba(37,99,235,.05)}
+.field{display:flex;flex-direction:column;gap:6px}
+label{display:block;font-size:12px;color:var(--muted);margin:0;font-weight:600;letter-spacing:.01em}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+
+.fac{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;padding-top:4px;border-top:1px dashed var(--line)}
+.fac-list{display:flex;flex-wrap:wrap;gap:10px}
+.fac-pill{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 13px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:500;color:var(--text);cursor:pointer;background:var(--chip);transition:border-color .15s,background .15s,transform .12s;user-select:none}
+.fac-pill:hover{border-color:var(--accent);transform:translateY(-1px)}
+.fac-pill:has(input:checked){background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.fac-pill input{width:auto;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+
+.bar{display:flex;justify-content:space-between;align-items:center;margin:18px 0 14px;gap:12px;flex-wrap:wrap}
+button{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{opacity:.92}
+button.danger{color:var(--danger);border-color:var(--line)}
+button.danger:hover{background:var(--danger-soft);border-color:var(--danger)}
+button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(275px,1fr))}
+.room{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(37,99,235,.04)}
+.room:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 20px rgba(37,99,235,.12)}
+.thumb{width:100%;height:150px;object-fit:cover;display:block;background:var(--accent-soft);border-bottom:1px solid var(--line)}
+.thumb-placeholder{width:100%;height:150px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent-soft),var(--bg));color:var(--muted);font-size:12px;font-weight:500;border-bottom:1px solid var(--line)}
+.room-body{padding:15px;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.room h3{margin:0;font-size:16px}
+.meta{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-block;background:var(--chip);color:var(--accent);border:1px solid rgba(37,99,235,.14);border-radius:999px;padding:3px 10px;font-size:12px}
+.cap{float:right;font-weight:600;font-size:13px;color:var(--accent)}
+.none{color:var(--muted);font-size:12px}
+.room-foot{padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint-link{font-size:12px;color:var(--accent);font-weight:500}
+.admin-btns{display:flex;gap:6px}
+.empty{text-align:center;color:var(--muted);padding:44px 16px;background:var(--card);border:1px dashed var(--line);border-radius:14px}
+
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);padding:0;max-width:860px;width:calc(100% - 24px);box-shadow:0 20px 45px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(2px)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;border-bottom:1px solid var(--line);gap:12px}
+.modal-head h2{margin:0;font-size:18px}
+.modal-body{padding:20px;display:grid;gap:16px}
+.detail-grid{display:grid;gap:16px;grid-template-columns:1fr 1.15fr}
+@media(max-width:740px){.detail-grid{grid-template-columns:1fr}}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.box h4{margin:0 0 10px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.room-photo-large{width:100%;max-height:320px;object-fit:cover;border-radius:10px;display:block;border:1px solid var(--line)}
+.photo-empty{height:250px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;background:var(--card);border:1px dashed var(--line);color:var(--muted);font-size:13px;gap:4px}
+
+.floorplan-wrap{position:relative;width:100%;height:260px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.floorplan-wrap svg{width:100%;height:100%;display:block}
+.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{r:6;opacity:1}70%{r:14;opacity:0}100%{r:6;opacity:0}}
+
+.form-grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.pano-box{width:100%;height:320px;border-radius:10px;background:var(--card);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:var(--muted);font-size:13px}
+.pano-box.live{border-style:solid;padding:0}
+.form-err{color:var(--danger);font-size:13px;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Room Search <span style="font-weight:400;font-size:16px;color:var(--muted)">管院空間查詢模組</span></h1>
+      <p class="sub">College of Management rooms. Search by name, capacity, type, managing unit, equipment, room photo &amp; floor plan.</p>
+    </div>
+    <div class="top-actions">
+      <span id="userStatus" class="user-pill"></span>
+      <a href="login.html?redirect=roomsearch_1.html"><button type="button">Account / Approval</button></a>
+      <button id="logoutBtn" type="button" class="danger">Log out (登出)</button>
+      <button id="addRoomBtn" class="primary" style="display:none">+ Add Room</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="field"><label for="q">Name or room number</label><input id="q" placeholder="e.g. Buffett, 371, or 457"></div>
+    <div class="field"><label for="cap">Minimum capacity</label><input id="cap" type="number" min="0" placeholder="e.g. 50"></div>
+    <div class="field"><label for="type">Room type</label><select id="type"><option value="">All types</option></select></div>
+    <div class="field"><label for="unit">Managing unit</label><select id="unit"><option value="">All units</option></select></div>
+    <div class="field"><label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="code">Room number</option>
+        <option value="cap-d">Capacity (high to low)</option>
+        <option value="cap-a">Capacity (low to high)</option>
+      </select>
+    </div>
+    <div class="fac"><label>Required equipment</label><div id="facs" class="fac-list"></div></div>
+  </section>
+
+  <div class="bar">
+    <strong id="count"></strong>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="exportData" class="admin-only" style="display:none" type="button">Export JSON</button>
+      <button id="importData" class="admin-only" style="display:none" type="button">Import JSON</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <button id="resetData" style="display:none" title="Restore default College of Management room list">Reset Default Data</button>
+      <button id="reset">Reset filters</button>
+    </div>
+  </div>
+  <section class="grid" id="results"></section>
+</main>
+
+<dialog id="detailModal">
+  <div class="modal-head">
+    <div>
+      <h2 id="mTitle">Room Detail</h2>
+      <div id="mSub" style="font-size:13px;color:var(--muted)"></div>
+    </div>
+    <button id="closeDetail" type="button">Close</button>
+  </div>
+  <div class="modal-body">
+    <div id="mChips" class="chips"></div>
+    <div class="detail-grid" id="detailGrid">
+      <div class="box" id="photoBox">
+        <h4>Room Photo (教室照片)</h4>
+        <div id="photoContainer"></div>
+      </div>
+      <div class="box">
+        <h4 id="fpTitle">College of Management Floor Plan (管院樓層簡介)</h4>
+        <div class="floorplan-wrap" id="fpContainer"></div>
+      </div>
+    </div>
+    <div class="box">
+      <h4>360&deg; Panorama (360&deg;全景)</h4>
+      <div id="panoBox" class="pano-box"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="adminModal">
+  <form id="roomForm" method="dialog">
+    <div class="modal-head">
+      <h2 id="formTitle">Add Room</h2>
+      <button type="button" id="closeAdmin">Cancel</button>
+    </div>
+    <div class="modal-body form-grid">
+      <input type="hidden" id="editIndex" value="-1">
+      <div class="field"><label for="fCode">Room Number *</label><input id="fCode" required placeholder="e.g. 457"></div>
+      <div class="field"><label for="fName">Room Name *</label><input id="fName" required placeholder="e.g. General Classroom (管457 一般教室)"></div>
+      <div class="field"><label for="fFloor">Floor *</label>
+        <select id="fFloor">
+          <option value="B">B (Basement)</option>
+          <option value="2" selected>2F</option>
+          <option value="3">3F</option>
+          <option value="4">4F</option>
+        </select>
+      </div>
+      <div class="field"><label for="fCap">Capacity (seats) *</label><input id="fCap" type="number" min="1" required placeholder="60"></div>
+      <div class="field"><label for="fUnit">Managing Unit *</label><select id="fUnit"></select></div>
+      <div class="field"><label for="fType">Room Type *</label><input id="fType" required placeholder="hall / classroom / seminar room"></div>
+      <div class="field full"><label for="fFac">Equipment (comma separated)</label><input id="fFac" placeholder="Projector, Screen, Whiteboard, Podium, Air conditioner"></div>
+      <div class="field full"><label for="fPhoto">Room Photo URL (e.g. images/206.jpg or images/457.jpg)</label><input id="fPhoto" placeholder="https://... or images/206.jpg"></div>
+      <div class="field full"><label for="fPhotoFile">Or upload a photo (resized to 800 px wide, saved in this browser)</label><input id="fPhotoFile" type="file" accept="image/*"></div>
+      <div class="field full"><label for="fPano">360&deg; panorama image URL (equirectangular, https://...)</label><input id="fPano" placeholder="https://.../panorama.jpg"></div>
+      <div class="full form-err" id="formErr" role="alert"></div>
+      <div class="field"><label for="fX">Floor Plan Pin X (5–95%)</label><input id="fX" type="number" min="5" max="95" value="50"></div>
+      <div class="field"><label for="fY">Floor Plan Pin Y (5–95%)</label><input id="fY" type="number" min="5" max="95" value="50"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="submit" class="primary">Save Room</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
+<script src="auth.js"></script>
+<script>
+const UNITS={IBS:"IBS Dept.",CM:"College of Management",MIS:"MIS Dept.",FIN:"Finance Dept.",ECON:"Economics Dept.",TOUR:"Tourism Dept."};
+const P="Projector",SC="Screen",MW="Mobile whiteboard",WB="Whiteboard",GW="Glass whiteboard",WM="Wireless mic",DM="Desk mics",AM="Amplifier",PD="Podium",AV="AV control system",AC="Air conditioner";
+
+const R=(code,name,floor,cap,unit,type,fac,photo="",x=50,y=50,pano="")=>({code,name,floor,cap,unit,type,fac,photo,x,y,pano});
+
+const DEFAULT_ROOMS=[
+  R("206","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"images/206.jpg",62,28),
+  R("207","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"",67,28),
+  R("350","Small Seminar Room (小型研討室)",3,20,"IBS","seminar room",[P,MW],"",15,77),
+  R("432","IBS Meeting Room (國企所會議室)",4,20,"IBS","meeting room",[P,SC,"Wi-Fi","Wired network",GW,AC,"Fan"],"",61,81),
+  R("213","Case Room (個案教室)",2,50,"CM","case room",[P,SC,WM,AM],"",79,53),
+  R("215","Case Room (個案教室)",2,100,"CM","case room",[P,SC,PD,WM],"",79,63),
+  R("226","Buffett Hall",2,80,"CM","hall",[P,SC,PD,WM,AC],"",61,81),
+  R("228","Jobs Hall",2,80,"CM","hall",[P,SC,PD,WM,AC,AM],"",54,81),
+  R("241","Drucker Hall",2,100,"CM","hall",[P,SC,PD,WM,AC],"",24,81),
+  R("260","Ohmae Hall",2,120,"CM","hall",[P,SC,PD,WM,AC,WB],"",16,32),
+  R("268","Smith Hall",2,270,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"",32,35),
+  R("371","Coase Hall",3,250,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"",32,35),
+  R("443","Second Meeting Room (第二會議室)",4,60,"CM","meeting room",[P,SC,AM,WM,DM,AC],"",22,81),
+  R("427","Third Meeting Room (第三會議室)",4,40,"CM","meeting room",[P,SC,AC],"",77,81),
+  R("457","General Classroom (管457 一般教室)",4,60,"CM","classroom",[WB,PD,AC],"images/457.jpg",15,44),
+  R("B24","Classroom B24","B",48,"CM","classroom",[],"",50,55),
+  R("203","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"",63,43),
+  R("204","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"",58,43),
+  R("451","Small Seminar Room (小型研討室)",4,20,"MIS","seminar room",[P,MW],"",15,72),
+  R("212","General Classroom (一般教室)",2,40,"FIN","classroom",[P,SC],"",79,43),
+  R("217","Small Seminar Room (小型研討室)",2,20,"FIN","seminar room",[P,MW],"",78,73),
+  R("210","General Classroom (一般教室)",2,40,"ECON","classroom",[P,SC],"",79,26),
+  R("329","General Classroom (一般教室)",3,65,"ECON","classroom",[P,SC],"",61,81),
+  R("320","Small Seminar Room (小型研討室)",3,20,"ECON","seminar room",[P,MW],"",78,76),
+  R("316","Small Seminar Room (小型研討室)",3,10,"ECON","seminar room",[WB],"",79,53),
+  R("331","Large Classroom (大型教室)",3,130,"TOUR","classroom",[P,SC,"Computer"],"",55,81)
+];
+
+const STORAGE_KEY="ncnu_cm_rooms_noprano_v1";
+let ROOMS=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null")||structuredClone(DEFAULT_ROOMS);
+let adminMode=false;
+let panoViewer=null,keepPhoto="";
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const uniq=a=>[...new Set(a)].sort((x,y)=>String(x).localeCompare(String(y),undefined,{numeric:true}));
+const saveRooms=()=>localStorage.setItem(STORAGE_KEY,JSON.stringify(ROOMS));
+
+function applyRoleUI(){
+  const u=requireAuth("roomsearch_1.html");
+  if(!u)return false;
+  adminMode=u.role==="admin";
+  $("userStatus").textContent=`${u.name} (${u.role})`;
+  $("addRoomBtn").style.display=adminMode?"inline-block":"none";
+  $("resetData").style.display=adminMode?"inline-block":"none";
+  document.querySelectorAll(".admin-only").forEach(b=>b.style.display=adminMode?"inline-block":"none");
+  render();
+  return true;
+}
+
+$("logoutBtn").onclick=()=>logoutUser("login.html");
+
+Object.keys(UNITS).forEach(u=>{
+  $("unit").add(new Option(UNITS[u],u));
+  $("fUnit").add(new Option(UNITS[u],u));
+});
+
+function rebuildFilterOptions(){
+  const curType=$("type").value;
+  const checkedFacs=new Set([...document.querySelectorAll("#facs input:checked")].map(i=>i.value));
+  $("type").innerHTML='<option value="">All types</option>';
+  uniq(ROOMS.map(r=>r.type)).forEach(t=>$("type").add(new Option(t,t)));
+  $("type").value=curType;
+
+  $("facs").innerHTML="";
+  uniq(ROOMS.flatMap(r=>r.fac)).forEach(f=>{
+    const l=document.createElement("label");
+    l.className="fac-pill";
+    const chk=checkedFacs.has(f)?" checked":"";
+    l.innerHTML=`<input type="checkbox" value="${esc(f)}"${chk}><span>${esc(f)}</span>`;
+    $("facs").appendChild(l);
+  });
+  document.querySelectorAll("#facs input").forEach(e=>e.addEventListener("input",render));
+}
+
+function render(){
+  const q=$("q").value.trim().toLowerCase(),cap=parseInt($("cap").value)||0;
+  const type=$("type").value,unit=$("unit").value,sort=$("sort").value;
+  const need=[...document.querySelectorAll("#facs input:checked")].map(i=>i.value);
+
+  const indexed=ROOMS.map((r,idx)=>({r,idx}));
+  const list=indexed.filter(({r})=>
+    (!q||(r.name+" "+r.code).toLowerCase().includes(q))&&r.cap>=cap&&
+    (!type||r.type===type)&&(!unit||r.unit===unit)&&need.every(f=>r.fac.includes(f)));
+
+  list.sort((a,b)=>sort==="cap-d"?b.r.cap-a.r.cap:sort==="cap-a"?a.r.cap-b.r.cap:a.r.code.localeCompare(b.r.code,undefined,{numeric:true}));
+
+  $("count").textContent=list.length+(list.length===1?" room found":" rooms found");
+  $("results").innerHTML=list.length?list.map(({r,idx})=>`
+    <article class="room" data-idx="${idx}">
+      ${r.photo
+        ? `<img class="thumb" src="${esc(r.photo)}" alt="Room ${esc(r.code)}" onerror="this.outerHTML='<div class=\\'thumb-placeholder\\'>Room ${esc(r.code)} · Floor ${esc(r.floor)}</div>'">`
+        : `<div class="thumb-placeholder">Room ${esc(r.code)} · Floor ${esc(r.floor)}</div>`}
+      <div class="room-body">
+        <div>
+          <span class="cap">${r.cap} seats</span>
+          <h3>${esc(r.name)}</h3>
+          <div class="meta">Room ${esc(r.code)} · Floor ${esc(r.floor)} · ${esc(r.type)}<br>${esc(UNITS[r.unit]||r.unit)}</div>
+          ${r.fac.length?`<div class="chips">${r.fac.map(f=>`<span class="chip">${esc(f)}</span>`).join("")}</div>`:'<span class="none">No equipment listed</span>'}
+        </div>
+        <div class="room-foot">
+          <span class="hint-link">View Photo, 360° &amp; Floor Plan →</span>
+          ${adminMode?`
+            <div class="admin-btns">
+              <button type="button" class="sm" data-edit="${idx}">Edit</button>
+              <button type="button" class="sm danger" data-del="${idx}">Delete</button>
+            </div>`:""}
+        </div>
+      </div>
+    </article>`).join(""):'<div class="empty" style="grid-column:1/-1">No rooms match these filters.</div>';
+}
+
+$("results").addEventListener("click",e=>{
+  const editBtn=e.target.closest("[data-edit]");
+  const delBtn=e.target.closest("[data-del]");
+  if(editBtn){
+    e.stopPropagation();
+    openAdminForm(Number(editBtn.dataset.edit));
+    return;
+  }
+  if(delBtn){
+    e.stopPropagation();
+    const idx=Number(delBtn.dataset.del);
+    if(confirm(`Delete Room ${ROOMS[idx].code} (${ROOMS[idx].name})?`)){
+      ROOMS.splice(idx,1);
+      saveRooms();
+      rebuildFilterOptions();
+      render();
+    }
+    return;
+  }
+  const card=e.target.closest(".room");
+  if(card) openDetail(Number(card.dataset.idx));
+});
+
+function renderFloorPlanSVG(room){
+  const px=((room.x||50)/100)*360;
+  const py=((room.y||50)/100)*220;
+  const fl=String(room.floor);
+  const hasHall=(fl==="2"||fl==="3");
+  const hallLabel=fl==="2"?"268":(fl==="3"?"371":"");
+
+  const leftRooms = fl==="2"
+    ? [["260",34,50,24],["255",34,114,18],["253",34,132,16],["251",34,148,14],["249",34,162,12]]
+    : fl==="3"
+    ? [["358-361",34,44,30],["354",34,114,24],["352",34,138,18],["351",34,156,10],["350",34,166,10]]
+    : fl==="4"
+    ? [["462",34,40,22],["461",34,62,22],["457",34,94,20],["455",34,114,16],["453",34,130,24],["452",34,154,10],["451",34,164,12]]
+    : [["B25",34,48,26],["B24",34,116,28],["B23",34,144,24]];
+
+  const bottomLeftRooms = fl==="2"
+    ? [["241",66,164,42,20],["239",108,164,26,20],["237",134,164,26,20]]
+    : fl==="3"
+    ? [["342",66,164,34,20],["341",100,164,24,20],["339",124,164,20,20],["338",144,164,16,20]]
+    : fl==="4"
+    ? [["443",66,164,36,20],["441",102,164,20,20],["439",122,164,24,20],["438",146,164,14,20]]
+    : [["B20",66,164,46,20],["B19",112,164,44,20]];
+
+  const bottomRightRooms = fl==="2"
+    ? [["229",196,164,22,20],["228",218,164,34,20],["226",252,164,32,20],["225",284,164,18,20]]
+    : fl==="3"
+    ? [["332",196,164,24,20],["331",220,164,32,20],["329",252,164,28,20],["328",280,164,22,20]]
+    : fl==="4"
+    ? [["432",196,164,22,20],["431",218,164,36,20],["428",254,164,22,20],["427",276,164,26,20]]
+    : [["B15",196,164,48,20],["B14",244,164,54,20]];
+
+  const rightRooms = fl==="2"
+    ? [["210",304,44,20,22],["211",304,66,20,20],["212",304,86,20,20],["213",304,106,20,22],["215",304,128,20,22],["216",304,150,20,14],["217",304,164,20,14]]
+    : fl==="3"
+    ? [["312",304,48,20,22],["313",304,70,20,18],["314",304,88,20,18],["316",304,106,20,12],["318",304,118,20,30],["319",304,148,20,14],["320",304,162,20,14]]
+    : fl==="4"
+    ? [["409-414",304,54,20,66],["417",304,120,20,20],["418",304,140,20,18],["419",304,158,20,18]]
+    : [["B10",304,50,20,36],["B11",304,86,20,42],["B12",304,128,20,44]];
+
+  const innerCluster = fl==="2"
+    ? [["206",212,56,30,18],["207",242,56,28,18],["204",204,86,24,18],["203",228,86,24,18]]
+    : fl==="3"
+    ? [["307-309",212,62,46,16],["305",204,92,20,16],["304",224,92,18,16],["303",242,92,18,16]]
+    : fl==="4"
+    ? [["404-406",212,64,46,18]]
+    : [["B05",214,66,44,22]];
+
+  const renderRects = arr => arr.map(([lbl,x,y,w,h])=>`
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="var(--room-block)" stroke="var(--room-stroke)" stroke-width="1"/>
+    <text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" font-size="${lbl.length>5?6:7}" fill="var(--text)" font-weight="600">${lbl}</text>
+  `).join("");
+
+  const renderLeft = leftRooms.map(([lbl,x,y,h])=>`
+    <rect x="${x}" y="${y}" width="26" height="${h}" rx="2" fill="var(--room-block)" stroke="var(--room-stroke)" stroke-width="1"/>
+    <text x="${x+13}" y="${y+h/2+3}" text-anchor="middle" font-size="${lbl.length>5?6:7}" fill="var(--text)" font-weight="600">${lbl}</text>
+  `).join("");
+
+  const floorTitle = fl==="B" ? "B1 / Basement 樓層簡介" : `${fl}F 樓層簡介 (Floor Plan)`;
+
+  return `
+  <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg">
+    <text x="14" y="20" font-size="11" font-weight="700" fill="var(--text)">${floorTitle}</text>
+    <path d="M30 34 L330 34 L330 188 L192 188 L192 158 L302 158 L302 48 L166 48 L166 158 L166 188 L30 188 Z" fill="var(--corridor)" stroke="var(--line)" stroke-width="1.2"/>
+    <path d="M62 64 L166 64 L166 158 L62 158 Z" fill="var(--card)" stroke="var(--line)" stroke-width="1"/>
+    <path d="M200 114 L298 114 L298 154 L200 154 Z" fill="var(--card)" stroke="var(--line)" stroke-width="1"/>
+    ${hasHall ? `
+      <path d="M74 52 L148 52 L148 92 L124 92 L114 102 L74 102 Z" fill="var(--room-block)" stroke="var(--room-stroke)" stroke-width="1.2"/>
+      <text x="108" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${hallLabel}</text>
+    ` : `
+      <rect x="74" y="54" width="74" height="44" rx="4" fill="var(--line)" opacity="0.55"/>
+    `}
+    ${renderLeft}
+    ${renderRects(bottomLeftRooms)}
+    ${renderRects(bottomRightRooms)}
+    ${renderRects(rightRooms)}
+    ${renderRects(innerCluster)}
+    <circle cx="${px}" cy="${py}" r="6" fill="var(--accent)" opacity="0.35" class="pulse"/>
+    <circle cx="${px}" cy="${py}" r="5" fill="var(--danger)" stroke="#fff" stroke-width="1.8"/>
+    <rect x="${Math.min(px+7,292)}" y="${Math.max(py-10,6)}" width="58" height="16" rx="4" fill="var(--accent)"/>
+    <text x="${Math.min(px+36,321)}" y="${Math.max(py+1,18)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">Rm ${room.code}</text>
+  </svg>`;
+}
+
+function openDetail(idx){
+  const r=ROOMS[idx];
+  $("mTitle").textContent=`Room ${r.code} — ${r.name}`;
+  $("mSub").textContent=`Floor ${r.floor} · ${r.type} · ${UNITS[r.unit]||r.unit} · ${r.cap} seats`;
+  $("mChips").innerHTML=r.fac.length?r.fac.map(f=>`<span class="chip">${esc(f)}</span>`).join(""):'<span class="none">No equipment listed</span>';
+  $("fpTitle").textContent=`College of Management Floor Plan — ${r.floor==="B"?"Basement":r.floor+"F"}`;
+  $("fpContainer").innerHTML=renderFloorPlanSVG(r);
+
+  const photoContainer=$("photoContainer");
+  if(r.photo){
+    photoContainer.innerHTML=`<img class="room-photo-large" src="${esc(r.photo)}" alt="Room ${esc(r.code)}" onerror="this.outerHTML='<div class=\\'photo-empty\\'><strong>Photo unavailable</strong><span>Edit Room ${esc(r.code)} as admin to update the photo URL.</span></div>'">`;
+  }else{
+    photoContainer.innerHTML=`<div class="photo-empty"><strong>No room photo uploaded yet</strong><span>Log in as admin and edit Room ${esc(r.code)} to add a room photo URL.</span></div>`;
+  }
+
+  destroyPano();
+  const pb=$("panoBox");
+  if(r.pano){
+    if(window.pannellum){
+      pb.textContent="";pb.classList.add("live");
+      panoViewer=window.pannellum.viewer("panoBox",{type:"equirectangular",panorama:r.pano,autoLoad:true});
+    }else pb.textContent="The 360° viewer could not load. Check your internet connection.";
+  }else{
+    pb.classList.remove("live");
+    pb.textContent="No 360° panorama for this room yet. Log in as admin and edit the room to add one.";
+  }
+
+  $("detailModal").showModal();
+}
+
+function destroyPano(){
+  if(panoViewer){try{panoViewer.destroy()}catch(e){}panoViewer=null;}
+  $("panoBox").classList.remove("live");
+}
+
+$("closeDetail").onclick=()=>$("detailModal").close();
+$("detailModal").addEventListener("close",destroyPano);
+
+function openAdminForm(idx=-1){
+  $("editIndex").value=idx;
+  if(idx>=0){
+    const r=ROOMS[idx];
+    $("formTitle").textContent=`Edit Room ${r.code}`;
+    $("fCode").value=r.code;
+    $("fName").value=r.name;
+    $("fFloor").value=String(r.floor);
+    $("fCap").value=r.cap;
+    $("fUnit").value=r.unit;
+    $("fType").value=r.type;
+    $("fFac").value=r.fac.join(", ");
+    const hasData=(r.photo||"").startsWith("data:");
+    $("fPhoto").value=hasData?"":(r.photo||"");
+    keepPhoto=hasData?r.photo:"";
+    $("fPhotoFile").value="";
+    $("fPano").value=r.pano||"";
+    $("formErr").textContent="";
+    $("fX").value=r.x??50;
+    $("fY").value=r.y??50;
+  }else{
+    $("formTitle").textContent="Add New Room";
+    $("roomForm").reset();
+    keepPhoto="";
+    $("formErr").textContent="";
+    $("fFloor").value="2";
+    $("fX").value=50;
+    $("fY").value=50;
+  }
+  $("adminModal").showModal();
+}
+
+$("addRoomBtn").onclick=()=>openAdminForm(-1);
+$("closeAdmin").onclick=()=>$("adminModal").close();
+
+function readPhoto(file,cb){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,800/img.width),c=document.createElement("canvas");
+      c.width=img.width*k;c.height=img.height*k;
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      cb(c.toDataURL("image/jpeg",0.7));
+    };
+    img.onerror=()=>cb("");
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+$("roomForm").onsubmit=e=>{
+  e.preventDefault();
+  const idx=Number($("editIndex").value);
+  const code=$("fCode").value.trim();
+  if(ROOMS.some((r,i)=>r.code===code&&i!==idx)){$("formErr").textContent="A room with this number already exists.";return;}
+  const file=$("fPhotoFile").files[0];
+  if(file) readPhoto(file,data=>saveRoom(idx,data||$("fPhoto").value.trim()));
+  else saveRoom(idx,$("fPhoto").value.trim()||keepPhoto);
+};
+
+function saveRoom(idx,photo){
+  const floorVal=$("fFloor").value;
+  const roomObj=R(
+    $("fCode").value.trim(),
+    $("fName").value.trim(),
+    floorVal==="B"?"B":Number(floorVal),
+    Number($("fCap").value),
+    $("fUnit").value,
+    $("fType").value.trim().toLowerCase(),
+    $("fFac").value.split(",").map(s=>s.trim()).filter(Boolean),
+    photo,
+    Math.min(95,Math.max(5,Number($("fX").value)||50)),
+    Math.min(95,Math.max(5,Number($("fY").value)||50)),
+    $("fPano").value.trim()
+  );
+  if(idx>=0) ROOMS[idx]=roomObj;
+  else ROOMS.push(roomObj);
+
+  saveRooms();
+  rebuildFilterOptions();
+  render();
+  $("adminModal").close();
+}
+
+$("resetData").onclick=()=>{
+  if(confirm("Reset room list back to default NCNU College of Management rooms?")){
+    ROOMS=structuredClone(DEFAULT_ROOMS);
+    saveRooms();
+    rebuildFilterOptions();
+    render();
+  }
+};
+
+document.querySelectorAll("#q,#cap,#type,#unit,#sort").forEach(e=>e.addEventListener("input",render));
+$("reset").onclick=()=>{
+  $("q").value="";$("cap").value="";$("type").value="";$("unit").value="";$("sort").value="code";
+  document.querySelectorAll("#facs input").forEach(i=>i.checked=false);
+  render();
+};
+
+$("exportData").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(ROOMS,null,2)],{type:"application/json"}));
+  a.download="rooms.json";a.click();URL.revokeObjectURL(a.href);
+};
+$("importData").onclick=()=>$("importFile").click();
+$("importFile").onchange=function(){
+  const f=this.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const d=JSON.parse(fr.result);
+      if(!Array.isArray(d)||!d.every(r=>r&&r.code&&r.name&&Array.isArray(r.fac)))throw new Error("bad format");
+      ROOMS=d;saveRooms();rebuildFilterOptions();render();
+    }catch(err){alert("Import failed: this is not a valid rooms.json file.");}
+  };
+  fr.readAsText(f);this.value="";
+};
+
+window.addEventListener("storage",e=>{
+  if(e.key===AUTH_KEYS.SESSION||e.key===AUTH_KEYS.USERS) applyRoleUI();
+});
+
+if(applyRoleUI()){
+  rebuildFilterOptions();
+  render();
+}
+</script>
+</body>
+</html>
