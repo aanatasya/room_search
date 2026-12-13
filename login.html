@@ -2,38 +2,62 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Login — College of Management System</title>
 <style>
 :root{
   --bg:#e6f2ff;--card:#ffffff;--text:#1c1f24;--muted:#5c6878;--line:#c5ddf7;
-  --accent:#2563eb;--accent-soft:#dbeafe;--danger:#dc2626;--ok:#15803d;
+  --accent:#2563eb;--accent-soft:#dbeafe;--danger:#dc2626;--danger-soft:#fee2e2;--ok:#15803d;
+  --warn:#b45309;--warn-soft:#fef3c7;
+  color-scheme:light
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+    --accent:#6ea8ff;--accent-soft:#1e3a5f;--danger:#f87171;--danger-soft:#451a1a;--ok:#4ade80;
+    --warn:#fbbf24;--warn-soft:#452c11;
+    color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+  --accent:#6ea8ff;--accent-soft:#1e3a5f;--danger:#f87171;--danger-soft:#451a1a;--ok:#4ade80;
+  --warn:#fbbf24;--warn-soft:#452c11;
+  color-scheme:dark
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px}
 main{max-width:540px;margin:0 auto;display:grid;gap:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 4px 14px rgba(37,99,235,.06)}
-h1{font-size:21px;margin:0 0 4px}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-0.01em}
 h2{font-size:17px;margin:0 0 12px}
 .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
 .tabs{display:flex;gap:8px;margin-bottom:16px}
-.tab{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;color:var(--muted)}
+.tab{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;color:var(--muted);transition:.15s}
 .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+@media (prefers-color-scheme:dark){.tab.active{color:#0f172a}}
 .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 label{font-size:12px;font-weight:600;color:var(--muted)}
-input,select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit}
-button.primary{width:100%;padding:10px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button.sm{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-size:12px}
-button.danger{color:var(--danger);border-color:#fecaca}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+button.primary{width:100%;padding:10px;border:none;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+@media (prefers-color-scheme:dark){button.primary{color:#0f172a}}
+button.primary:hover{opacity:.92}
+button.sm{padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer;font-size:12px;font-weight:500;transition:.15s}
+button.sm:hover{border-color:var(--accent)}
+button.danger{color:var(--danger);border-color:var(--line)}
+button.danger:hover{background:var(--danger-soft);border-color:var(--danger)}
 .msg{font-size:13px;margin-top:10px;min-height:1.2em}
 .msg.err{color:var(--danger)}
 .msg.ok{color:var(--ok)}
 .user-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .user-row:last-child{border-bottom:none}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent)}
-.badge.pending{background:#fef3c7;color:#b45309}
+.badge.pending{background:var(--warn-soft);color:var(--warn)}
 .nav-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.nav-links a{text-decoration:none;padding:8px 14px;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:600}
+.nav-links a{text-decoration:none;padding:8px 14px;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;transition:.15s}
+@media (prefers-color-scheme:dark){.nav-links a{color:#0f172a}}
+.nav-links a:hover{opacity:.92}
 </style>
 </head>
 <body>
@@ -43,6 +67,8 @@ button.danger{color:var(--danger);border-color:#fecaca}
     <p class="sub" id="roleText"></p>
     <div class="nav-links">
       <a id="enterAppLink" href="roomsearch_1.html">Enter 管院空間查詢模組 →</a>
+      <a href="booking.html">Enter 空間/物品預約借用模組 →</a>
+      <a href="courseschedule.html">Enter 課程排課模組 →</a>
     </div>
     <div style="margin-top:14px">
       <button type="button" class="sm danger" id="logoutBtn">Log out (登出)</button>
@@ -73,6 +99,7 @@ button.danger{color:var(--danger);border-color:#fecaca}
       <div class="field"><label for="rRole">Role (身分)</label>
         <select id="rRole">
           <option value="student">Student / User (一般使用者)</option>
+          <option value="teacher">Teacher (老師)</option>
           <option value="admin">Admin (管理員)</option>
         </select>
       </div>

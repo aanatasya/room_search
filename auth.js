@@ -16,7 +16,8 @@ function getUsers() {
   let users = loadAuthJSON(AUTH_KEYS.USERS, null);
   if (!Array.isArray(users) || !users.length) {
     users = [
-      { username: "admin", password: "admin123", name: "Administrator", role: "admin", approved: true }
+      { username: "admin", password: "admin123", name: "Administrator", role: "admin", approved: true },
+      { username: "teacher1", password: "123", name: "Prof. Wang", role: "teacher", approved: true }
     ];
     localStorage.setItem(AUTH_KEYS.USERS, JSON.stringify(users));
   }

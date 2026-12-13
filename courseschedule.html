@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Course Scheduling — College of Management (課程排課模組)</title>
+<style>
+:root{
+  --bg:#e6f2ff;--card:#ffffff;--text:#1c1f24;--muted:#5c6878;--line:#c5ddf7;
+  --accent:#2563eb;--accent-soft:#dbeafe;--chip:#eef5ff;--danger:#dc2626;--danger-soft:#fee2e2;
+  --warn:#d97706;--warn-soft:#fef3c7;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+    --accent:#6ea8ff;--accent-soft:#1e3a5f;--chip:#223854;--danger:#f87171;--danger-soft:#451a1a;
+    --warn:#fbbf24;--warn-soft:#452c11;color-scheme:dark
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#142234;--card:#1b2a3e;--text:#eef3f9;--muted:#9fb0c6;--line:#2b405c;
+  --accent:#6ea8ff;--accent-soft:#1e3a5f;--chip:#223854;--danger:#f87171;--danger-soft:#451a1a;
+  --warn:#fbbf24;--warn-soft:#452c11;color-scheme:dark
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 18px 52px;display:grid;gap:18px}
+
+/* Header matching roomsearch_1.html */
+header.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-0.01em}
+h2{font-size:17px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.user-pill{font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+
+/* Panel & Form matching roomsearch_1.html */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 14px rgba(37,99,235,.05)}
+.form-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));align-items:end}
+.field{display:flex;flex-direction:column;gap:6px}
+label{display:block;font-size:12px;color:var(--muted);margin:0;font-weight:600;letter-spacing:.01em}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+select:disabled{opacity:0.75;cursor:not-allowed}
+
+/* Buttons matching roomsearch_1.html */
+button{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+@media (prefers-color-scheme:dark){button.primary{color:#0f172a}}
+button.primary:hover{opacity:.92}
+button.warn{color:var(--warn);border-color:var(--line)}
+button.warn:hover{background:var(--warn-soft);border-color:var(--warn)}
+button.danger{color:var(--danger);border-color:var(--line)}
+button.danger:hover{background:var(--danger-soft);border-color:var(--danger)}
+button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+
+/* Conflict Warning Box */
+.conflict-box{background:var(--danger-soft);border:1px solid var(--danger);border-radius:14px;padding:18px}
+.conflict-box h2{color:var(--danger);margin:0 0 10px;font-size:16px}
+.conflict-item{background:var(--card);border-left:4px solid var(--danger);padding:10px 14px;margin-bottom:8px;border-radius:8px;font-size:13px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.conflict-item:last-child{margin-bottom:0}
+
+/* Weekly Calendar Grid */
+.cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;overflow-x:auto}
+.day-col{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:240px;min-width:130px;display:flex;flex-direction:column;transition:.15s}
+.day-col.drag-over{background:var(--accent-soft);border:2px dashed var(--accent)}
+.day-head{background:var(--card);padding:9px;text-align:center;border-bottom:1px solid var(--line);border-radius:11px 11px 0 0}
+.day-head strong{display:block;font-size:13px}
+.day-head span{font-size:11px;color:var(--muted)}
+.day-body{padding:8px;display:flex;flex-direction:column;gap:8px;flex:1}
+
+/* Draggable Course Card */
+.course-card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:8px;font-size:12px;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.course-card:active{cursor:grabbing}
+.course-card.conflict{border-left-color:var(--danger);background:var(--danger-soft)}
+.course-card .time{font-weight:700;color:var(--accent);font-size:11px}
+.course-card.conflict .time{color:var(--danger)}
+.course-card .title{font-weight:700;margin:2px 0}
+.course-card .meta{color:var(--muted);font-size:11px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:11px 12px;text-align:left;font-size:13px}
+th{background:var(--bg);color:var(--muted);font-size:12px;font-weight:600}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--chip);color:var(--accent);border:1px solid rgba(37,99,235,.18)}
+.badge.err{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}
+</style>
+</head>
+<body>
+<main>
+  <!-- Top Header matching roomsearch_1.html -->
+  <header class="top">
+    <div>
+      <h1>Course Scheduling <span style="font-weight:400;font-size:16px;color:var(--muted)">課程排課模組</span></h1>
+      <p class="sub">Register preferred course time slots, manage schedules, detect time conflicts &amp; weekly calendar.</p>
+    </div>
+    <div class="top-actions">
+      <span id="userBadge" class="user-pill">Loading...</span>
+      <a href="roomsearch_1.html"><button type="button">Room Search (空間查詢)</button></a>
+      <a href="booking.html"><button type="button">Room Booking (空間借用)</button></a>
+      <a href="login.html?redirect=courseschedule.html"><button type="button">Account / Approval</button></a>
+      <button type="button" class="danger" onclick="logoutUser('login.html')">Log out (登出)</button>
+    </div>
+  </header>
+
+  <!-- Notice if logged in as Student -->
+  <section class="panel" id="studentNotice" style="display:none;text-align:center;color:var(--muted)">
+    You are logged in as a <strong>Student</strong>. Only <strong>Teachers (老師)</strong> and <strong>Admins (管理員)</strong> can register or manage course schedules.
+  </section>
+
+  <!-- 1. Form Add / Edit -->
+  <section class="panel" id="formBox">
+    <h2 id="formTitle">Register Course Schedule</h2>
+    <form id="courseForm" class="form-grid">
+      <input type="hidden" id="editIndex" value="-1">
+      <div class="field">
+        <label for="cName">Course name</label>
+        <input type="text" id="cName" placeholder="e.g. Software Engineering" required>
+      </div>
+      <div class="field">
+        <label for="cTeacher">Teacher</label>
+        <select id="cTeacher"></select>
+      </div>
+      <div class="field">
+        <label for="cRoom">Preferred room</label>
+        <select id="cRoom"></select>
+      </div>
+      <div class="field">
+        <label for="cDate">Date</label>
+        <input type="date" id="cDate" required>
+      </div>
+      <div class="field">
+        <label for="cStart">Start time</label>
+        <input type="time" id="cStart" value="09:00" required>
+      </div>
+      <div class="field">
+        <label for="cEnd">End time</label>
+        <input type="time" id="cEnd" value="12:00" required>
+      </div>
+      <div class="field" style="flex-direction:row;gap:8px">
+        <button type="submit" class="primary" id="saveBtn" style="flex:1">Add Course</button>
+        <button type="button" id="cancelBtn" style="display:none" onclick="resetForm()">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. Conflict Alert Box (Admin Only) -->
+  <section class="conflict-box" id="conflictBox" style="display:none">
+    <h2>⚠️ Time Conflict List (時間衝突的課程清單)</h2>
+    <div id="conflictList"></div>
+  </section>
+
+  <!-- 3. Weekly Calendar with Drag & Drop (Admin Only) -->
+  <section class="panel" id="calendarBox" style="display:none">
+    <div class="cal-header">
+      <div>
+        <h2 style="margin:0">Weekly Calendar (周日曆 — Drag &amp; Drop to reschedule)</h2>
+        <span id="weekLabel" class="sub" style="font-size:12px"></span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="sm" onclick="changeWeek(-7)">← Prev Week</button>
+        <button type="button" class="sm" onclick="resetWeek()">This Week</button>
+        <button type="button" class="sm" onclick="changeWeek(7)">Next Week →</button>
+      </div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <!-- 4. Course List Table -->
+  <section class="panel" id="tableBox">
+    <h2 id="listTitle">My Registered Courses</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Course Name</th>
+            <th>Teacher</th>
+            <th>Room</th>
+            <th>Date</th>
+            <th>Time Slot</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Load Shared Auth System -->
+<script src="auth.js"></script>
+<script>
+const currentUser = requireAuth("courseschedule.html");
+
+const COURSE_KEY = "ncnu_cm_courses_v1";
+const ROOM_KEY   = "ncnu_cm_rooms_noprano_v4";
+const BOOK_KEY   = "cs_bookings";
+
+let courses = JSON.parse(localStorage.getItem(COURSE_KEY)) || [];
+let currentMonday = getMonday(new Date());
+let draggedIndex = null;
+
+// Load Rooms from Module 1
+const rooms = JSON.parse(localStorage.getItem(ROOM_KEY)) || [
+  { code: "206", name: "General Classroom" },
+  { code: "226", name: "Buffett Hall" },
+  { code: "268", name: "Smith Hall" },
+  { code: "457", name: "General Classroom" }
+];
+rooms.forEach(r => {
+  document.getElementById("cRoom").add(new Option(`Room ${r.code} — ${r.name}`, r.code));
+});
+
+// Load Teachers from auth.js
+function populateTeachers() {
+  const sel = document.getElementById("cTeacher");
+  sel.innerHTML = "";
+  const teachers = getUsers().filter(u => u.role === "teacher" && u.approved);
+  teachers.forEach(t => sel.add(new Option(`${t.name} (${t.username})`, t.username)));
+  if (currentUser && currentUser.role === "teacher" && !teachers.some(t => t.username === currentUser.username)) {
+    sel.add(new Option(`${currentUser.name} (${currentUser.username})`, currentUser.username));
+  }
+}
+
+function getMonday(d) {
+  const date = new Date(d);
+  const day = date.getDay();
+  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+  return new Date(date.setDate(diff));
+}
+function formatISO(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+function addDays(date, days) {
+  const res = new Date(date);
+  res.setDate(res.getDate() + days);
+  return res;
+}
+
+document.getElementById("cDate").value = formatISO(new Date());
+
+// Conflict Detection (Course vs Course + Course vs Module 2 Bookings)
+function getConflicts() {
+  const conflicts = [];
+  const conflictIndices = new Set();
+  const bookings = JSON.parse(localStorage.getItem(BOOK_KEY)) || [];
+
+  for (let i = 0; i < courses.length; i++) {
+    for (let j = i + 1; j < courses.length; j++) {
+      const a = courses[i];
+      const b = courses[j];
+      if (a.date === b.date && a.start < b.end && a.end > b.start) {
+        let reason = [];
+        if (a.room === b.room) reason.push(`Same Room (Room ${a.room})`);
+        if (a.teacherUsername === b.teacherUsername) reason.push(`Same Teacher (${a.teacherName})`);
+        if (reason.length > 0) {
+          conflictIndices.add(i);
+          conflictIndices.add(j);
+          conflicts.push({
+            title: `[${reason.join(" & ")}] on ${a.date}`,
+            line1: `${a.name} (${a.teacherName}, Room ${a.room}, ${a.start}-${a.end})`,
+            line2: `${b.name} (${b.teacherName}, Room ${b.room}, ${b.start}-${b.end})`
+          });
+        }
+      }
+    }
+
+  // Bridge Check for Module 2 (booking.html)
+ const c = courses[i];
+ bookings.filter(bk => bk.status === "approved").forEach(bk => {
+   const bkStart = String(bk.start).padStart(2, "0") + ":00";
+   const bkEnd   = String(bk.end).padStart(2, "0") + ":00";
+   if (String(c.room) === String(bk.room) && c.date === bk.date && c.start < bkEnd && c.end > bkStart) {
+     conflictIndices.add(i);
+     conflicts.push({
+       title: `[Room Booking Conflict — Room ${c.room}] on ${c.date}`,
+       line1: `Course: ${c.name} (${c.teacherName}, ${c.start}-${c.end})`,
+       line2: `Room Booking: ${bk.name || "User"} (${bkStart}-${bkEnd})`
+     });
+   }
+ });
+  }
+  return { conflicts, conflictIndices };
+}
+
+function renderAll() {
+  if (!currentUser) return;
+  document.getElementById("userBadge").textContent = `${currentUser.name} (${currentUser.role})`;
+
+  if (currentUser.role === "student") {
+    document.getElementById("studentNotice").style.display = "block";
+    document.getElementById("formBox").style.display = "none";
+    document.getElementById("tableBox").style.display = "none";
+    return;
+  }
+
+  populateTeachers();
+  const isAdmin = (currentUser.role === "admin");
+  const teacherSelect = document.getElementById("cTeacher");
+  const { conflicts, conflictIndices } = getConflicts();
+
+  if (!isAdmin) {
+    teacherSelect.value = currentUser.username;
+    teacherSelect.disabled = true;
+    document.getElementById("listTitle").textContent = `My Registered Courses (${currentUser.name})`;
+  } else {
+    teacherSelect.disabled = false;
+    document.getElementById("listTitle").textContent = "All Teachers' Courses (Admin View)";
+  }
+
+  const conflictBox = document.getElementById("conflictBox");
+  if (isAdmin && conflicts.length > 0) {
+    conflictBox.style.display = "block";
+    document.getElementById("conflictList").innerHTML = conflicts.map(item => `
+      <div class="conflict-item">
+        <strong>${item.title}</strong><br>• ${item.line1}<br>• ${item.line2}
+      </div>
+    `).join("");
+  } else {
+    conflictBox.style.display = "none";
+  }
+
+  document.getElementById("calendarBox").style.display = isAdmin ? "block" : "none";
+  if (isAdmin) renderCalendar(conflictIndices);
+
+  const tbody = document.getElementById("tableBody");
+  const rows = courses.map((c, index) => {
+    if (!isAdmin && c.teacherUsername !== currentUser.username) return "";
+    const isConflict = conflictIndices.has(index);
+    return `
+      <tr>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.teacherName}</td>
+        <td>Room ${c.room}</td>
+        <td>${c.date}</td>
+        <td>${c.start} – ${c.end}</td>
+        <td>${isConflict ? '<span class="badge err">Conflict</span>' : '<span class="badge">OK</span>'}</td>
+        <td style="display:flex;gap:6px">
+          <button type="button" class="sm warn" onclick="editCourse(${index})">Edit</button>
+          <button type="button" class="sm danger" onclick="deleteCourse(${index})">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  tbody.innerHTML = rows || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No courses registered yet.</td></tr>`;
+}
+
+function renderCalendar(conflictIndices) {
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const sunday = addDays(currentMonday, 6);
+  document.getElementById("weekLabel").textContent = `${formatISO(currentMonday)} to ${formatISO(sunday)}`;
+
+  let html = "";
+  for (let i = 0; i < 7; i++) {
+    const dayDate = addDays(currentMonday, i);
+    const iso = formatISO(dayDate);
+    const dayCourses = courses
+      .map((c, index) => ({ c, index }))
+      .filter(item => item.c.date === iso)
+      .sort((a, b) => a.c.start.localeCompare(b.c.start));
+
+    html += `
+      <div class="day-col"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="dropCourse(event, '${iso}')">
+        <div class="day-head"><strong>${days[i]}</strong><span>${iso}</span></div>
+        <div class="day-body">
+          ${dayCourses.map(item => `
+            <div class="course-card ${conflictIndices.has(item.index) ? 'conflict' : ''}"
+                 draggable="true" ondragstart="draggedIndex = ${item.index}">
+              <div class="time">${item.c.start}-${item.c.end} · Rm ${item.c.room}</div>
+              <div class="title">${item.c.name}</div>
+              <div class="meta">${item.c.teacherName}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById("calGrid").innerHTML = html;
+}
+
+function dropCourse(e, newDate) {
+  e.preventDefault();
+  e.currentTarget.classList.remove("drag-over");
+  if (draggedIndex === null) return;
+  courses[draggedIndex].date = newDate;
+  localStorage.setItem(COURSE_KEY, JSON.stringify(courses));
+  draggedIndex = null;
+  renderAll();
+}
+
+function changeWeek(days) { currentMonday = addDays(currentMonday, days); renderAll(); }
+function resetWeek() { currentMonday = getMonday(new Date()); renderAll(); }
+
+document.getElementById("courseForm").onsubmit = function(e) {
+  e.preventDefault();
+  const editIndex = Number(document.getElementById("editIndex").value);
+  const start = document.getElementById("cStart").value;
+  const end = document.getElementById("cEnd").value;
+  if (start >= end) { alert("End time must be after start time!"); return; }
+
+  const selectedUsername = (currentUser.role === "admin") ? document.getElementById("cTeacher").value : currentUser.username;
+  const teacherObj = getUsers().find(u => u.username === selectedUsername) || currentUser;
+
+  const newCourse = {
+    name: document.getElementById("cName").value,
+    teacherUsername: teacherObj.username,
+    teacherName: teacherObj.name,
+    room: document.getElementById("cRoom").value,
+    date: document.getElementById("cDate").value,
+    start: start,
+    end: end
+  };
+
+  if (editIndex >= 0) courses[editIndex] = newCourse;
+  else courses.push(newCourse);
+
+  localStorage.setItem(COURSE_KEY, JSON.stringify(courses));
+  resetForm();
+  renderAll();
+};
+
+function editCourse(index) {
+  const c = courses[index];
+  if (currentUser.role !== "admin" && c.teacherUsername !== currentUser.username) return;
+  document.getElementById("editIndex").value = index;
+  document.getElementById("cName").value = c.name;
+  document.getElementById("cTeacher").value = c.teacherUsername;
+  document.getElementById("cRoom").value = c.room;
+  document.getElementById("cDate").value = c.date;
+  document.getElementById("cStart").value = c.start;
+  document.getElementById("cEnd").value = c.end;
+
+  document.getElementById("formTitle").textContent = "Edit Course Schedule";
+  document.getElementById("saveBtn").textContent = "Update Course";
+  document.getElementById("cancelBtn").style.display = "inline-block";
+}
+
+function resetForm() {
+  document.getElementById("editIndex").value = "-1";
+  document.getElementById("courseForm").reset();
+  document.getElementById("cDate").value = formatISO(new Date());
+  document.getElementById("formTitle").textContent = "Register Course Schedule";
+  document.getElementById("saveBtn").textContent = "Add Course";
+  document.getElementById("cancelBtn").style.display = "none";
+  renderAll();
+}
+
+function deleteCourse(index) {
+  const c = courses[index];
+  if (currentUser.role !== "admin" && c.teacherUsername !== currentUser.username) return;
+  courses.splice(index, 1);
+  localStorage.setItem(COURSE_KEY, JSON.stringify(courses));
+  renderAll();
+}
+
+renderAll();
+</script>
+</body>
+</html>

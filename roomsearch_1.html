@@ -108,6 +108,8 @@ dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(2px)}
     </div>
     <div class="top-actions">
       <span id="userStatus" class="user-pill"></span>
+      <a href="booking.html"><button type="button">Room Booking (空間借用)</button></a>
+      <a href="courseschedule.html"><button type="button">Course Schedule (課程排課)</button></a>
       <a href="login.html?redirect=roomsearch_1.html"><button type="button">Account / Approval</button></a>
       <button id="logoutBtn" type="button" class="danger">Log out (登出)</button>
       <button id="addRoomBtn" class="primary" style="display:none">+ Add Room</button>
@@ -213,35 +215,42 @@ const P="Projector",SC="Screen",MW="Mobile whiteboard",WB="Whiteboard",GW="Glass
 const R=(code,name,floor,cap,unit,type,fac,photo="",x=50,y=50,pano="")=>({code,name,floor,cap,unit,type,fac,photo,x,y,pano});
 
 const DEFAULT_ROOMS=[
-  R("206","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"images/206.jpg",62,28),
-  R("207","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"",67,28),
-  R("350","Small Seminar Room (小型研討室)",3,20,"IBS","seminar room",[P,MW],"",15,77),
-  R("432","IBS Meeting Room (國企所會議室)",4,20,"IBS","meeting room",[P,SC,"Wi-Fi","Wired network",GW,AC,"Fan"],"",61,81),
-  R("213","Case Room (個案教室)",2,50,"CM","case room",[P,SC,WM,AM],"",79,53),
-  R("215","Case Room (個案教室)",2,100,"CM","case room",[P,SC,PD,WM],"",79,63),
-  R("226","Buffett Hall",2,80,"CM","hall",[P,SC,PD,WM,AC],"",61,81),
-  R("228","Jobs Hall",2,80,"CM","hall",[P,SC,PD,WM,AC,AM],"",54,81),
-  R("241","Drucker Hall",2,100,"CM","hall",[P,SC,PD,WM,AC],"",24,81),
-  R("260","Ohmae Hall",2,120,"CM","hall",[P,SC,PD,WM,AC,WB],"",16,32),
-  R("268","Smith Hall",2,270,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"",32,35),
-  R("371","Coase Hall",3,250,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"",32,35),
-  R("443","Second Meeting Room (第二會議室)",4,60,"CM","meeting room",[P,SC,AM,WM,DM,AC],"",22,81),
-  R("427","Third Meeting Room (第三會議室)",4,40,"CM","meeting room",[P,SC,AC],"",77,81),
-  R("457","General Classroom (管457 一般教室)",4,60,"CM","classroom",[WB,PD,AC],"images/457.jpg",15,44),
-  R("B24","Classroom B24","B",48,"CM","classroom",[],"",50,55),
-  R("203","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"",63,43),
-  R("204","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"",58,43),
-  R("451","Small Seminar Room (小型研討室)",4,20,"MIS","seminar room",[P,MW],"",15,72),
-  R("212","General Classroom (一般教室)",2,40,"FIN","classroom",[P,SC],"",79,43),
-  R("217","Small Seminar Room (小型研討室)",2,20,"FIN","seminar room",[P,MW],"",78,73),
-  R("210","General Classroom (一般教室)",2,40,"ECON","classroom",[P,SC],"",79,26),
-  R("329","General Classroom (一般教室)",3,65,"ECON","classroom",[P,SC],"",61,81),
-  R("320","Small Seminar Room (小型研討室)",3,20,"ECON","seminar room",[P,MW],"",78,76),
-  R("316","Small Seminar Room (小型研討室)",3,10,"ECON","seminar room",[WB],"",79,53),
-  R("331","Large Classroom (大型教室)",3,130,"TOUR","classroom",[P,SC,"Computer"],"",55,81)
+  // 1. General Classrooms
+  R("206","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"images/206.jpg",62,28,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("207","General Classroom (一般教室)",2,40,"IBS","classroom",[P,SC],"images/207.jpg",67,28,"https://pannellum.org/images/alma.jpg"),
+  R("203","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"images/207.jpg",63,43,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("204","General Classroom (一般教室)",2,40,"MIS","classroom",[P,SC],"images/206.jpg",58,43,"https://pannellum.org/images/alma.jpg"),
+  R("212","General Classroom (一般教室)",2,40,"FIN","classroom",[P,SC],"images/212.jpg",79,43,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("210","General Classroom (一般教室)",2,40,"ECON","classroom",[P,SC],"images/207.jpg",79,26,"https://pannellum.org/images/alma.jpg"),
+  R("329","General Classroom (一般教室)",3,65,"ECON","classroom",[P,SC],"images/212.jpg",61,81,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("457","General Classroom (管457 一般教室)",4,60,"CM","classroom",[WB,PD,AC],"images/212.jpg",15,44,"https://pannellum.org/images/alma.jpg"),
+  R("B24","Classroom B24","B",48,"CM","classroom",[],"images/212.jpg",50,55,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("331","Large Classroom (大型教室)",3,130,"TOUR","classroom",[P,SC,"Computer"],"images/260.jpg",55,81,"https://pannellum.org/images/alma.jpg"),
+
+  // 2. Case Rooms
+  R("213","Case Room (個案教室)",2,50,"CM","case room",[P,SC,WM,AM],"images/213.jpg",79,53,"https://pannellum.org/images/jfk.jpg"),
+  R("215","Case Room (個案教室)",2,100,"CM","case room",[P,SC,PD,WM],"images/215.jpg",79,63,"https://pannellum.org/images/buda.jpg"),
+
+  // 3. Lecture Halls & Auditoriums
+  R("226","Buffett Hall (巴菲特講堂)",2,80,"CM","hall",[P,SC,PD,WM,AC],"images/228.jpg",61,81,"https://pannellum.org/images/jfk.jpg"),
+  R("228","Jobs Hall (賈伯斯講堂)",2,80,"CM","hall",[P,SC,PD,WM,AC,AM],"images/228.jpg",54,81,"https://pannellum.org/images/buda.jpg"),
+  R("241","Drucker Hall (杜拉克講堂)",2,100,"CM","hall",[P,SC,PD,WM,AC],"images/241.jpg",24,81,"https://pannellum.org/images/jfk.jpg"),
+  R("260","Ohmae Hall (大前研一講堂)",2,120,"CM","hall",[P,SC,PD,WM,AC,WB],"images/260.jpg",16,32,"https://pannellum.org/images/buda.jpg"),
+  R("268","Smith Hall (史密斯講堂)",2,270,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"images/268.jpg",32,35,"https://pannellum.org/images/jfk.jpg"),
+  R("371","Coase Hall (科斯講堂)",3,250,"CM","hall",[P,SC,AV,AM,WM,WB,PD,AC],"images/268.jpg",32,35,"https://pannellum.org/images/buda.jpg"),
+
+  // 4. Seminars & Meeting Rooms
+  R("350","Small Seminar Room (小型研討室)",3,20,"IBS","seminar room",[P,MW],"images/217.jpg",15,77,"https://pannellum.org/images/alma.jpg"),
+  R("451","Small Seminar Room (小型研討室)",4,20,"MIS","seminar room",[P,MW],"images/217.jpg",15,72,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("217","Small Seminar Room (小型研討室)",2,20,"FIN","seminar room",[P,MW],"images/217.jpg",78,73,"https://pannellum.org/images/alma.jpg"),
+  R("320","Small Seminar Room (小型研討室)",3,20,"ECON","seminar room",[P,MW],"images/217.jpg",78,76,"https://pannellum.org/images/cerro-toco-0.jpg"),
+  R("316","Small Seminar Room (小型研討室)",3,10,"ECON","seminar room",[WB],"images/217.jpg",79,53,"https://pannellum.org/images/alma.jpg"),
+  R("432","IBS Meeting Room (國企所會議室)",4,20,"IBS","meeting room",[P,SC,"Wi-Fi","Wired network",GW,AC,"Fan"],"images/255.jpg",61,81,"https://pannellum.org/images/buda.jpg"),
+  R("443","Second Meeting Room (第二會議室)",4,60,"CM","meeting room",[P,SC,AM,WM,DM,AC],"images/255.jpg",22,81,"https://pannellum.org/images/jfk.jpg"),
+  R("427","Third Meeting Room (第三會議室)",4,40,"CM","meeting room",[P,SC,AC],"images/255.jpg",77,81,"https://pannellum.org/images/buda.jpg")
 ];
 
-const STORAGE_KEY="ncnu_cm_rooms_noprano_v1";
+const STORAGE_KEY="ncnu_cm_rooms_noprano_v4";
 let ROOMS=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null")||structuredClone(DEFAULT_ROOMS);
 let adminMode=false;
 let panoViewer=null,keepPhoto="";

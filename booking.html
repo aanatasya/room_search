@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room &amp; Item Reservation</title>
+<style>
+:root{color-scheme:dark;--bg:#13203a;--card:#1a2a47;--tx:#e8eefb;--mut:#9fb1d1;--bd:#2c4068;--pri:#6ea8fe;--ok:#5fd394;--warn:#f2c14e;--bad:#ff7b72}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--bd)}
+header h1{font-size:18px;margin:0}
+header .who{color:var(--mut);font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{max-width:1050px;margin:0 auto;padding:16px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+button,select,input,textarea{font:inherit}
+button{border:1px solid var(--bd);background:var(--bg);padding:6px 14px;border-radius:999px;cursor:pointer;color:var(--tx)}
+button:hover{border-color:var(--pri)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+button.on,button.pri{background:var(--pri);border-color:var(--pri);color:#0c1830;font-weight:600}
+button.bad{color:var(--bad)}
+section{display:none;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+section.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+select,input,textarea{padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx)}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.grid th,.grid td{border:1px solid var(--bd);padding:2px 4px;height:30px;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid th:first-child,.grid td:first-child{width:56px;color:var(--mut)}
+.grid td.ok{background:rgba(255,123,114,.2);color:var(--bad)}
+.grid td.pending{background:rgba(242,193,78,.2);color:var(--warn)}
+.wrap{overflow-x:auto}
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list th,table.list td{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left;vertical-align:top}
+table.list th{color:var(--mut);font-weight:600}
+.tag{font-weight:600}.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}
+.items label{flex-direction:row;align-items:center;gap:5px;color:var(--tx);font-size:14px}
+.msg{min-height:1.4em;margin:8px 0;font-size:14px}
+.msg.err{color:var(--bad)}.msg.good{color:var(--ok)}
+.empty{color:var(--mut);padding:10px 0}
+h2{font-size:16px;margin:18px 0 8px}h2:first-child{margin-top:0}
+.legend{margin-bottom:10px}
+.legend span{margin-right:14px;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Room &amp; Item Reservation <span style="font-weight:400;color:var(--mut)">空間/物品預約借用模組</span></h1>
+  <div class="who">
+    <span id="who"></span>
+    <a href="roomsearch_1.html"><button type="button">Room Search</button></a>
+    <a href="courseschedule.html"><button type="button">Course Schedule</button></a>
+    <a href="login.html?redirect=booking.html"><button type="button">Account / Approval</button></a>
+    <button type="button" id="logout" class="bad">Log out</button>
+  </div>
+</header>
+<main>
+  <nav id="tabs">
+    <button data-tab="week" class="on">Weekly Availability</button>
+    <button data-tab="book">Book a Room</button>
+    <button data-tab="mine">My Bookings</button>
+    <button data-tab="admin" id="adminTab" style="display:none">Admin Review</button>
+  </nav>
+
+  <section id="t-week" class="on">
+    <div class="row">
+      <label>Room<select id="wRoom"></select></label>
+      <button type="button" id="prevW">‹ Previous week</button>
+      <button type="button" id="thisW">This week</button>
+      <button type="button" id="nextW">Next week ›</button>
+      <strong id="wLabel"></strong>
+    </div>
+    <div class="legend"><span>Red: approved booking / scheduled course</span><span>Yellow: pending approval</span></div>
+    <div class="wrap"><table class="grid" id="grid"></table></div>
+  </section>
+
+  <section id="t-book">
+    <div class="row">
+      <label>Room<select id="bRoom"></select></label>
+      <label>Date<input type="date" id="bDate"></label>
+      <label>Start<select id="bStart"></select></label>
+      <label>End<select id="bEnd"></select></label>
+    </div>
+    <div class="row items" id="bItems"></div>
+    <div class="row"><label style="flex:1;min-width:240px">Purpose (optional)<input id="bNote" maxlength="80"></label></div>
+    <button type="button" class="pri" id="bSubmit">Submit booking</button>
+    <div class="msg" id="bMsg" role="status"></div>
+  </section>
+
+  <section id="t-mine">
+    <div id="mineBox"></div>
+  </section>
+
+  <section id="t-admin">
+    <h2>Pending requests</h2><div id="pendBox"></div>
+    <h2>Check-out / Return</h2><div id="lendBox"></div>
+    <h2>All bookings</h2><div id="allBox"></div>
+  </section>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BK="cs_bookings", ROOMS_KEY="ncnu_cm_rooms_noprano_v4", COURSE_KEY="ncnu_cm_courses_v1";
+const ITEMS=["Room key","Projector remote","Laptop","Microphone","Whiteboard markers"];
+const H0=8,H1=22;
+const FALLBACK=[["206","General Classroom"],["213","Case Room"],["215","Case Room"],["228","Jobs Hall"],["241","Drucker Hall"],["260","Ohmae Hall"],["268","Smith Hall"],["432","IBS Meeting Room"],["443","Second Meeting Room"]];
+
+const user=requireAuth("booking.html");
+
+function rooms(){
+  try{const r=JSON.parse(localStorage.getItem(ROOMS_KEY)||"null");
+    if(Array.isArray(r)&&r.length) return r.map(x=>({code:String(x.code),name:x.name||""}));}catch(e){}
+  return FALLBACK.map(([code,name])=>({code,name}));
+}
+const loadB=()=>{try{return JSON.parse(localStorage.getItem(BK)||"[]")}catch(e){return[]}};
+const saveB=l=>localStorage.setItem(BK,JSON.stringify(l));
+
+// Read scheduled courses from Module 3 (courseschedule.html)
+const loadCoursesAsBookings=()=>{
+  try{
+    const cs=JSON.parse(localStorage.getItem(COURSE_KEY)||"[]");
+    return cs.map(c=>({
+      room:String(c.room),
+      date:c.date,
+      start:parseInt(String(c.start).split(":")[0],10),
+      end:Math.ceil(parseInt(String(c.end).split(":")[0],10)+(parseInt(String(c.end).split(":")[1]||"0",10)>0?1:0)),
+      name:`[Course] ${c.name} (${c.teacherName})`,
+      status:"approved"
+    }));
+  }catch(e){return[]}
+};
+
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hh=h=>pad(h)+":00";
+const ts=iso=>iso?new Date(iso).toLocaleString("en-GB",{hour12:false}):"";
+function monday(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x}
+const overlap=(a,b)=>a.room===b.room&&a.date===b.date&&a.start<b.end&&b.start<a.end;
+const roomName=c=>{const r=rooms().find(x=>x.code===c);return r?`${c} ${r.name}`:c};
+function label(b){
+  if(b.status==="pending")return["Pending","warn"];
+  if(b.status==="rejected")return["Rejected","bad"];
+  if(b.returnedAt)return["Returned","ok"];
+  if(b.lentAt)return["Checked out","ok"];
+  return[b.items.length?"Approved, awaiting pickup":"Approved","ok"];
+}
+
+let weekStart=monday(new Date());
+
+function init(){
+  $("who").textContent=`${user.name} (${user.role})`;
+  $("logout").onclick=()=>logoutUser("login.html");
+  if(user.role==="admin") $("adminTab").style.display="";
+  const opts=rooms().map(r=>`<option value="${esc(r.code)}">${esc(r.code)} ${esc(r.name)}</option>`).join("");
+  $("wRoom").innerHTML=opts;$("bRoom").innerHTML=opts;
+  const hs=[];for(let h=H0;h<=H1;h++)hs.push(h);
+  $("bStart").innerHTML=hs.slice(0,-1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
+  $("bEnd").innerHTML=hs.slice(1).map(h=>`<option value="${h}">${hh(h)}</option>`).join("");
+  $("bEnd").value=H0+1;
+  $("bDate").value=ymd(new Date());
+  $("bItems").innerHTML="<span style='color:var(--mut)'>Items to borrow:</span>"+ITEMS.map(i=>`<label><input type="checkbox" value="${i}">${i}</label>`).join("");
+
+  $("tabs").onclick=e=>{const t=e.target.dataset.tab;if(!t)return;
+    document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+    document.querySelectorAll("main section").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));
+    renderAll();};
+  $("wRoom").onchange=renderWeek;
+  $("prevW").onclick=()=>{weekStart.setDate(weekStart.getDate()-7);renderWeek()};
+  $("nextW").onclick=()=>{weekStart.setDate(weekStart.getDate()+7);renderWeek()};
+  $("thisW").onclick=()=>{weekStart=monday(new Date());renderWeek()};
+  $("bSubmit").onclick=submitBooking;
+  document.addEventListener("click",onAction);
+  window.addEventListener("storage",e=>{if(e.key===BK||e.key===COURSE_KEY||e.key===AUTH_KEYS.SESSION)renderAll()});
+  renderAll();
+}
+
+function renderAll(){renderWeek();renderMine();if(user.role==="admin")renderAdmin()}
+
+function renderWeek(){
+  const room=$("wRoom").value, days=[...Array(7)].map((_,i)=>{const d=new Date(weekStart);d.setDate(d.getDate()+i);return d});
+  const end=days[6];
+  $("wLabel").textContent=`${ymd(days[0])} – ${ymd(end)}`;
+  const list=[
+    ...loadB().filter(b=>b.room===room&&(b.status==="approved"||b.status==="pending")),
+    ...loadCoursesAsBookings().filter(c=>c.room===room)
+  ];
+  const names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  let html="<tr><th></th>"+days.map((d,i)=>`<th>${d.getMonth()+1}/${d.getDate()} (${names[i]})</th>`).join("")+"</tr>";
+  for(let h=H0;h<H1;h++){
+    html+=`<tr><td>${hh(h)}</td>`;
+    for(const d of days){
+      const b=list.find(x=>x.date===ymd(d)&&x.start<=h&&h<x.end);
+      html+=b?`<td class="${b.status==="approved"?"ok":"pending"}" title="${esc(b.name)} ${hh(b.start)}-${hh(b.end)}">${esc(b.name)}</td>`:"<td></td>";
+    }
+    html+="</tr>";
+  }
+  $("grid").innerHTML=html;
+}
+
+function submitBooking(){
+  const msg=$("bMsg");const say=(t,c)=>{msg.textContent=t;msg.className="msg "+c};
+  const b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+    room:$("bRoom").value,date:$("bDate").value,start:+$("bStart").value,end:+$("bEnd").value,
+    items:[...document.querySelectorAll("#bItems input:checked")].map(i=>i.value),
+    note:$("bNote").value.trim(),username:user.username,name:user.name,
+    status:"pending",comment:"",createdAt:new Date().toISOString()};
+  if(!b.date) return say("Please choose a date.","err");
+  if(b.date<ymd(new Date())) return say("You can't book a date in the past.","err");
+  if(b.end<=b.start) return say("End time must be later than start time.","err");
+  const all=loadB();
+  const blocked=[...all.filter(x=>x.status==="approved"),...loadCoursesAsBookings()];
+  if(blocked.some(x=>overlap(x,b))) return say("That time slot is already booked or used by a class. Check Weekly Availability and pick another slot.","err");
+  all.push(b);saveB(all);
+  say("Submitted. Waiting for admin approval.","good");
+  $("bNote").value="";document.querySelectorAll("#bItems input").forEach(i=>i.checked=false);
+  renderAll();
+}
+
+function rowHtml(b,opts={}){
+  const [t,c]=label(b);
+  return `<tr><td>${esc(b.date)}<br>${hh(b.start)}–${hh(b.end)}</td>
+    <td>${esc(roomName(b.room))}</td>
+    ${opts.user?`<td>${esc(b.name)}</td>`:""}
+    <td>${b.items.length?esc(b.items.join(", ")):"—"}${b.note?`<br><small>${esc(b.note)}</small>`:""}</td>
+    <td><span class="tag ${c}">${t}</span>${b.lentAt?`<br><small>Out: ${ts(b.lentAt)}</small>`:""}${b.returnedAt?`<br><small>Back: ${ts(b.returnedAt)}</small>`:""}</td>
+    <td>${esc(b.comment)||"—"}</td>
+    ${opts.extra?`<td>${opts.extra(b)}</td>`:""}</tr>`;
+}
+function table(list,opts={}){
+  if(!list.length) return `<div class="empty">Nothing here yet.</div>`;
+  return `<div class="wrap"><table class="list"><tr><th>Date &amp; time</th><th>Room</th>${opts.user?"<th>Requested by</th>":""}<th>Items</th><th>Status</th><th>Admin comment</th>${opts.extra?`<th>${opts.head||""}</th>`:""}</tr>${list.map(b=>rowHtml(b,opts)).join("")}</table></div>`;
+}
+const byNew=(a,b)=>b.createdAt.localeCompare(a.createdAt);
+
+function renderMine(){
+  const mine=loadB().filter(b=>b.username===user.username).sort(byNew);
+  $("mineBox").innerHTML=table(mine,{head:"Action",extra:b=>b.status==="pending"?`<button class="bad" data-act="cancel" data-id="${b.id}">Cancel</button>`:""});
+}
+
+function renderAdmin(){
+  const all=loadB().sort(byNew);
+  $("pendBox").innerHTML=table(all.filter(b=>b.status==="pending"),{user:1,head:"Review",extra:b=>
+    `<input id="c-${b.id}" placeholder="Comment (optional)" style="width:150px"><br>
+     <button class="pri" data-act="approve" data-id="${b.id}">Approve</button>
+     <button class="bad" data-act="reject" data-id="${b.id}">Reject</button>`});
+  $("lendBox").innerHTML=table(all.filter(b=>b.status==="approved"&&b.items.length&&!b.returnedAt),{user:1,head:"Action",extra:b=>
+    b.lentAt?`<button data-act="return" data-id="${b.id}">Confirm return</button>`
+            :`<button data-act="lend" data-id="${b.id}">Mark as checked out</button>`});
+  $("allBox").innerHTML=table(all,{user:1});
+}
+
+function onAction(e){
+  const a=e.target.dataset.act;if(!a)return;
+  if(a!=="cancel"&&user.role!=="admin")return;
+  const all=loadB(),b=all.find(x=>x.id===e.target.dataset.id);if(!b)return;
+  if(a==="cancel"){ if(b.username!==user.username||b.status!=="pending")return; if(!confirm("Cancel this booking?"))return; all.splice(all.indexOf(b),1);}
+  if(a==="approve"){
+    const blocked=[...all.filter(x=>x!==b&&x.status==="approved"),...loadCoursesAsBookings()];
+    if(blocked.some(x=>overlap(x,b))) return alert("Another approved booking or scheduled course overlaps this slot, so it can't be approved.");
+    b.status="approved";b.comment=($("c-"+b.id)?.value||"").trim();}
+  if(a==="reject"){b.status="rejected";b.comment=($("c-"+b.id)?.value||"").trim();}
+  if(a==="lend")b.lentAt=new Date().toISOString();
+  if(a==="return")b.returnedAt=new Date().toISOString();
+  saveB(all);renderAll();
+}
+if(user) init();
+</script>
+</body>
+</html>
