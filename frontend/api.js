@@ -1,58 +1,49 @@
 const API_BASE = "http://127.0.0.1:8000";
 
-const AuthStore = {
-  getToken() {
-    return localStorage.getItem("rs_token") || "";
-  },
-  getUser() {
-    try {
-      return JSON.parse(localStorage.getItem("rs_user") || "null");
-    } catch {
-      return null;
-    }
-  },
-  save(token, user) {
-    localStorage.setItem("rs_token", token);
-    localStorage.setItem("rs_user", JSON.stringify(user));
-  },
-  clear() {
-    localStorage.removeItem("rs_token");
-    localStorage.removeItem("rs_user");
-  },
-};
-
-async function apiFetch(path, options = {}) {
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  const token = AuthStore.getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.detail || `HTTP ${res.status}`);
+export async function checkApiHealth() {
+  try {
+    const res = await fetch(`${API_BASE}/api/health`, { cache: "no-store" });
+    return res.ok;
+  } catch {
+    return false;
   }
-  return data;
 }
 
-export const Api = {
-  health: () => apiFetch("/api/health"),
-  login: (email, password) =>
-    apiFetch("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
-  register: (name, email, password) =>
-    apiFetch("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) }),
-  getRooms: (params = {}) => {
-    const qs = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== "" && v !== null && v !== undefined && v !== false) qs.set(k, v);
-    });
-    return apiFetch(`/api/rooms?${qs.toString()}`);
-  },
-  getRoom: (id) => apiFetch(`/api/rooms/${encodeURIComponent(id)}`),
-  getBookings: (roomId = "") =>
-    apiFetch(`/api/bookings${roomId ? `?room_id=${encodeURIComponent(roomId)}` : ""}`),
-  createBooking: (payload) =>
-    apiFetch("/api/bookings", { method: "POST", body: JSON.stringify(payload) }),
-  deleteBooking: (id) => apiFetch(`/api/bookings/${id}`, { method: "DELETE" }),
-};
+export async function fetchRoomsFromApi() {
+  const res = await fetch(`${API_BASE}/api/rooms`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const rows = Array.isArray(data) ? data : (data.rooms || []);
+  return rows.map((r, i) => ({
+    code: String(r.code ?? r.room_code ?? `R${i + 1}`),
+    name: r.name ?? r.room_name ?? "Room",
+    floor: r.floor ?? 2,
+    cap: Number(r.cap ?? r.capacity ?? 0),
+    unit: r.unit ?? "CM",
+    type: r.type ?? r.room_type ?? "classroom",
+    fac: Array.isArray(r.fac) ? r.fac : (Array.isArray(r.facilities) ? r.facilities : []),
+    photo: r.photo ?? r.photo_url ?? "",
+    x: Number(r.x ?? 50),
+    y: Number(r.y ?? 50),
+    pano: r.pano ?? r.panorama_360_url ?? ""
+  }));
+}
 
-export { AuthStore };
+export async function upsertRoomToApi(room, isEdit = false) {
+  const url = isEdit
+    ? `${API_BASE}/api/rooms/${encodeURIComponent(room.code)}`
+    : `${API_BASE}/api/rooms`;
+  const res = await fetch(url, {
+    method: isEdit ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(room)
+  });
+  return res.ok;
+}
+
+export async function deleteRoomFromApi(code) {
+  const res = await fetch(`${API_BASE}/api/rooms/${encodeURIComponent(code)}`, {
+    method: "DELETE"
+  });
+  return res.ok;
+}
