@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Room Search 360 — FastAPI Connected</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --ink: #1b2420;
+      --muted: #5c6d64;
+      --accent: #2d6a4f;
+      --accent-ink: #ffffff;
+      --border: #dce5df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header.top {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 0.78rem; padding: 3px 8px; border-radius: 999px; background: #e6f2ec; color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, button {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.92rem;
+    }
+    button { background: var(--accent); color: var(--accent-ink); border: none; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #e9efec; color: var(--ink); }
+    button.danger { background: #b91c1c; color: #fff; }
+    main { max-width: 1120px; margin: 20px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .meta { color: var(--muted); font-size: 0.88rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 0.78rem; padding: 3px 8px; border-radius: 6px; background: #eef3f0; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .preview-img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 8px; background: #dbe4df; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    dialog { border: 1px solid var(--border); border-radius: 12px; padding: 20px; max-width: 420px; width: 92%; }
+    .stack { display: grid; gap: 10px; }
+    .msg { padding: 10px 12px; border-radius: 8px; background: #eef3f0; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span>Room Search 360</span>
+      <span id="apiStatus" class="badge">Checking API...</span>
+    </div>
+    <div class="row" id="authArea">
+      <span id="userLabel" class="meta">Belum login</span>
+      <button id="openLoginBtn" type="button">Login / Daftar</button>
+      <button id="logoutBtn" type="button" class="secondary" style="display:none;">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel row">
+      <input id="qInput" placeholder="Cari kode / nama (mis. M101)" />
+      <select id="typeSelect">
+        <option value="">Semua Tipe</option>
+        <option value="seminar">Seminar</option>
+        <option value="discussion">Diskusi</option>
+        <option value="lab">Lab</option>
+      </select>
+      <input id="capInput" type="number" min="1" placeholder="Min kapasitas" style="width:140px;" />
+      <label class="row meta"><input id="availOnly" type="checkbox" /> Tersedia saja</label>
+      <button id="searchBtn" type="button">Cari</button>
+    </section>
+
+    <div id="feedback" class="msg" style="display:none;"></div>
+
+    <section id="roomsGrid" class="grid"></section>
+
+    <section class="panel stack" id="detailPanel" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <h3 id="detailTitle" style="margin:0;">Detail Ruangan</h3>
+        <button id="closeDetailBtn" type="button" class="secondary">Tutup</button>
+      </div>
+      <img id="detailImg" class="preview-img" alt="Panorama 360" />
+      <div id="detailInfo" class="meta"></div>
+      <form id="bookingForm" class="row">
+        <input type="hidden" id="bookRoomId" />
+        <input id="bookDate" type="date" required />
+        <input id="bookStart" type="time" value="09:00" required />
+        <input id="bookEnd" type="time" value="11:00" required />
+        <input id="bookPurpose" placeholder="Keperluan (mis. Rapat tim)" required />
+        <button type="submit">Booking Ruangan</button>
+      </form>
+    </section>
+
+    <section class="panel stack">
+      <h3 style="margin:0;">Daftar Booking (Backend SQLite)</h3>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Ruang</th><th>User</th><th>Tanggal</th><th>Jam</th><th>Keperluan</th><th>Aksi</th></tr>
+        </thead>
+        <tbody id="bookingsBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <dialog id="authDialog">
+    <form id="authForm" class="stack">
+      <h3 id="authTitle" style="margin:0;">Login</h3>
+      <input id="authName" placeholder="Nama lengkap" style="display:none;" />
+      <input id="authEmail" type="email" placeholder="Email (demo@campus.edu)" required />
+      <input id="authPassword" type="password" placeholder="Password (123456)" required />
+      <div class="row">
+        <button type="submit">Submit</button>
+        <button type="button" id="toggleAuthMode" class="secondary">Mode Daftar</button>
+        <button type="button" id="closeAuthDialog" class="secondary">Batal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { Api, AuthStore } from "./api.js";
+
+    let isRegisterMode = false;
+    const authDialog = document.getElementById("authDialog");
+    const feedback = document.getElementById("feedback");
+
+    function notify(text, isError = false) {
+      feedback.style.display = "block";
+      feedback.style.background = isError ? "#fee2e2" : "#e6f2ec";
+      feedback.style.color = isError ? "#991b1b" : "#1b4332";
+      feedback.textContent = text;
+    }
+
+    function renderAuth() {
+      const user = AuthStore.getUser();
+      const userLabel = document.getElementById("userLabel");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (user) {
+        userLabel.textContent = `${user.name} (${user.email})`;
+        logoutBtn.style.display = "inline-block";
+      } else {
+        userLabel.textContent = "Belum login";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    async function checkHealth() {
+      const badge = document.getElementById("apiStatus");
+      try {
+        await Api.health();
+        badge.textContent = "FastAPI Connected";
+      } catch {
+        badge.textContent = "Backend Offline";
+        notify("Backend FastAPI belum jalan di http://127.0.0.1:8000", true);
+      }
+    }
+
+    async function loadRooms() {
+      const rooms = await Api.getRooms({
+        q: document.getElementById("qInput").value.trim(),
+        room_type: document.getElementById("typeSelect").value,
+        min_capacity: document.getElementById("capInput").value,
+        available_only: document.getElementById("availOnly").checked,
+      });
+
+      const grid = document.getElementById("roomsGrid");
+      grid.innerHTML = rooms.map((r) => `
+        <article class="card">
+          <div class="row" style="justify-content:space-between;">
+            <strong>${r.name}</strong>
+            <span class="badge">${r.is_available ? "Tersedia" : "Sibuk"}</span>
+          </div>
+          <div class="meta">${r.building} · Lt. ${r.floor} · Kap. ${r.capacity}</div>
+          <div class="chips">${r.facilities.map((f) => `<span class="chip">${f}</span>`).join("")}</div>
+          <button type="button" data-room="${r.id}">Lihat 360 & Booking</button>
+        </article>
+      `).join("") || `<p class="meta">Tidak ada ruangan cocok.</p>`;
+
+      grid.querySelectorAll("button[data-room]").forEach((btn) => {
+        btn.addEventListener("click", () => openRoomDetail(btn.dataset.room));
+      });
+    }
+
+    async function openRoomDetail(roomId) {
+      const room = await Api.getRoom(roomId);
+      document.getElementById("detailPanel").style.display = "grid";
+      document.getElementById("detailTitle").textContent = `${room.name} (${room.id})`;
+      document.getElementById("detailImg").src = room.panorama_360_url;
+      document.getElementById("detailInfo").textContent =
+        `${room.building}, Lantai ${room.floor}, Kapasitas ${room.capacity}, Fasilitas: ${room.facilities.join(", ")}`;
+      document.getElementById("bookRoomId").value = room.id;
+      if (!document.getElementById("bookDate").value) {
+        document.getElementById("bookDate").value = new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    async function loadBookings() {
+      const list = await Api.getBookings();
+      const tbody = document.getElementById("bookingsBody");
+      tbody.innerHTML = list.map((b) => `
+        <tr>
+          <td>#${b.id}</td>
+          <td>${b.room_id}</td>
+          <td>${b.user_email}</td>
+          <td>${b.booking_date}</td>
+          <td>${b.start_time} - ${b.end_time}</td>
+          <td>${b.purpose}</td>
+          <td><button type="button" class="danger" data-del="${b.id}">Batal</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="meta">Belum ada booking.</td></tr>`;
+
+      tbody.querySelectorAll("button[data-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          try {
+            await Api.deleteBooking(btn.dataset.del);
+            notify("Booking dibatalkan.");
+            await loadBookings();
+          } catch (err) {
+            notify(err.message, true);
+          }
+        });
+      });
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", () => loadRooms().catch((e) => notify(e.message, true)));
+    document.getElementById("closeDetailBtn").addEventListener("click", () => {
+      document.getElementById("detailPanel").style.display = "none";
+    });
+
+    document.getElementById("bookingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await Api.createBooking({
+          room_id: document.getElementById("bookRoomId").value,
+          booking_date: document.getElementById("bookDate").value,
+          start_time: document.getElementById("bookStart").value,
+          end_time: document.getElementById("bookEnd").value,
+          purpose: document.getElementById("bookPurpose").value.trim(),
+        });
+        notify("Booking berhasil disimpan ke SQLite.");
+        e.target.reset();
+        await loadBookings();
+      } catch (err) {
+        notify(err.message, true);
+      }
+    });
+
+    document.getElementById("openLoginBtn").addEventListener("click", () => authDialog.showModal());
+    document.getElementById("closeAuthDialog").addEventListener("click", () => authDialog.close());
+    document.getElementById("toggleAuthMode").addEventListener("click", () => {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById("authTitle").textContent = isRegisterMode ? "Daftar Akun" : "Login";
+      document.getElementById("authName").style.display = isRegisterMode ? "block" : "none";
+      document.getElementById("toggleAuthMode").textContent = isRegisterMode ? "Mode Login" : "Mode Daftar";
+    });
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      try {
+        const res = isRegisterMode
+          ? await Api.register(document.getElementById("authName").value.trim(), email, password)
+          : await Api.login(email, password);
+        AuthStore.save(res.token, res.user);
+        renderAuth();
+        authDialog.close();
+        notify(`Berhasil masuk sebagai ${res.user.name}`);
+      } catch (err) {
+        notify(err.message, true);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      AuthStore.clear();
+      renderAuth();
+      notify("Sudah logout.");
+    });
+
+    renderAuth();
+    await checkHealth();
+    await loadRooms();
+    await loadBookings();
+  </script>
+</body>
+</html>
